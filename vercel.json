@@ -1,0 +1,9 @@
+{
+    "outputDirectory": "src",
+    "functions": {
+          "api/jefe.js": {
+                  "includeFiles": "servidor-jefe/prompt-jefe.md",
+                  "maxDuration": 60
+          }
+    }
+}
