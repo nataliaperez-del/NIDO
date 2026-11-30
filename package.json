@@ -17,5 +17,8 @@
     "test": "node --test \"pruebas/unit/*.test.js\" \"servidor-jefe/pruebas/*.test.js\"",
     "test:juego": "node --test \"pruebas/unit/*.test.js\"",
     "test:servidor": "node --test \"servidor-jefe/pruebas/*.test.js\""
-  }
+  },
+    "dependencies": {
+          "@anthropic-ai/sdk": "^0.132.0"
+    }
 }
