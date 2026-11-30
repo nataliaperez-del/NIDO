@@ -64,7 +64,7 @@ Están en `config.js` → `TIEMPOS` (en milisegundos). No los repitas en CSS: la
 ## Verificar que no rompiste nada
 
 1. **`npm test`**: reglas, datos, estructura de archivos, agente y servidor. Rápido (menos de 3 s) y sin red.
-2. **Recorrido en el navegador:** `npm run dev:web`, abre la página y ejecuta la prueba de comportamiento (instrucciones en el encabezado de `pruebas/e2e/comportamiento.js`). Para el chat con IA sin gastar créditos: `npm run dev:simulador` y `npm run dev:web:ia`.
+2. **Recorrido en el navegador:** `npm run dev:web`, abre la página y ejecuta la prueba de comportamiento (instrucciones en el encabezado de `pruebas/e2e/comportamiento.js`). Para el chat con IA real, define `GEMINI_API_KEY` en `servidor-jefe/.env` (el nivel gratis de Google AI Studio alcanza para pruebas).
 3. **Si hiciste una refactorización visual**, captura una *instantánea* antes y compárala después (`pruebas/e2e/instantanea.js`): detecta cualquier diferencia de HTML o de estilos.
 4. Revisa a mano en **móvil** (ancho 375 px) y en escritorio.
 
@@ -77,4 +77,4 @@ Están en `config.js` → `TIEMPOS` (en milisegundos). No los repitas en CSS: la
 
 ## Publicar
 
-Ver [servidor-jefe/README.md](../servidor-jefe/README.md#publicarlo). Resumen: HTTPS, `ANTHROPIC_API_KEY` como variable de entorno del hosting, `JEFE_PROXY=1` si hay proxy, y `npm start` (sin `--dev`).
+Ver [servidor-jefe/README.md](../servidor-jefe/README.md#publicarlo). Resumen: HTTPS, `GEMINI_API_KEY` como variable de entorno del hosting, `JEFE_PROXY=1` si hay proxy, y `npm start` (sin `--dev`).

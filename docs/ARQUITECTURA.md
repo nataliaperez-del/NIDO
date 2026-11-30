@@ -117,7 +117,7 @@ Página ── GET /api/jefe/salud ─▶ ¿hay IA?  ── no ─▶ respuestas
    │                                  │ sí
    │ ¿el mensaje describe peligro inmediato? ── sí ─▶ protocolo local al instante (no espera a la IA)
    │                                  │ no
-   └──── POST /api/jefe ─▶ servidor-jefe ─▶ Claude   (respuesta en streaming, línea a línea)
+   └──── POST /api/jefe ─▶ servidor-jefe ─▶ Gemini (Google AI Studio)   (respuesta en streaming, línea a línea)
 ```
 
 - La página envía solo la conversación y un **resumen numérico** del juego (`contextoParaIA`): nunca el nickname.
@@ -127,16 +127,15 @@ Página ── GET /api/jefe/salud ─▶ ¿hay IA?  ── no ─▶ respuestas
 ## Servidor (`servidor-jefe/`)
 
 ```
-server.js            arranque (lee el entorno, crea el cliente de Claude, escucha)
+server.js            arranque (lee el entorno, crea el cliente de Gemini, escucha)
 lib/config.js        variables de entorno → objeto de configuración
 lib/app.js           ensambla el servidor HTTP y las rutas
-lib/chat.js          el chat: valida → pide a Claude → emite NDJSON
+lib/chat.js          el chat: valida → pide a Gemini → emite NDJSON (núcleo compartido con ../api/jefe.js, la función de Vercel)
 lib/validacion.js    cuerpo, mensajes y contexto del jugador (nada de lo que llega se da por bueno)
 lib/limite.js        límite de uso por IP, en memoria
 lib/estaticos.js     entrega los archivos del juego (sin salir de la carpeta)
 lib/http.js          JSON, IP del cliente y cabeceras de seguridad
-simulador/           simula la API de Anthropic para probar sin gastar créditos
-pruebas/             pruebas con un cliente de Claude falso
+pruebas/             pruebas con un cliente de Gemini falso
 ```
 
 Todo se inyecta (configuración, cliente, límite, registro) para que las pruebas levanten un servidor real **sin red ni clave**.

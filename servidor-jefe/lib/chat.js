@@ -1,20 +1,27 @@
 /**
- * El chat de EL JEFE: recibe la conversación de la página, la valida, la envía a Claude y devuelve la respuesta
- * en streaming (NDJSON, una línea JSON por evento):
+ * El chat de EL JEFE: recibe la conversación de la página, la valida, la envía a Gemini (Google AI Studio) y
+ * devuelve la respuesta en streaming (NDJSON, una línea JSON por evento):
  *
  *   {"t":"delta","x":"texto…"}   trozo de la respuesta (puede haber muchos)
  *   {"t":"fin"}                  terminó bien
  *   {"t":"error","m":"motivo"}   falló a mitad: clave | limite_ia | peticion | conexion | servicio
  *
  * Errores antes de empezar el streaming (JSON normal): 503 sin_clave, 429 limite, 400 cuerpo|mensajes.
+ *
+ * `ejecutarChat` es el núcleo (arma la petición, recorre el streaming de Gemini, traduce errores) y lo
+ * comparten dos puntos de entrada: `crearManejadorChat` aquí abajo, para el servidor Node local, y
+ * `api/jefe.js`, para la función serverless de Vercel — que no puede reusar `crearManejadorChat` porque
+ * Vercel ya le entrega `req.body` parseado en vez del stream crudo que `leerCuerpo` espera.
  * @module lib/chat
  */
-import Anthropic from '@anthropic-ai/sdk';
 import { responderJson } from './http.js';
 import { leerCuerpo, limpiarMensajes, textoContexto } from './validacion.js';
 
-/** Texto que se muestra si un clasificador de seguridad rechaza la respuesta (nunca dejar la burbuja en blanco). */
+/** Texto que se muestra si un filtro de seguridad bloquea la respuesta (nunca dejar la burbuja en blanco). */
 export const SIN_RESPUESTA = 'No puedo ayudarte con eso por este medio. Si estás en peligro, ponte a salvo y llama al 123.';
+
+/** Motivos de corte de Gemini que se tratan como «no puedo responder», no como un fallo. */
+const BLOQUEADO = new Set(['SAFETY', 'RECITATION', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'OTHER']);
 
 /**
  * Traduce un error de la API a un motivo corto que entiende la página.
@@ -22,16 +29,19 @@ export const SIN_RESPUESTA = 'No puedo ayudarte con eso por este medio. Si está
  * @returns {'clave'|'limite_ia'|'peticion'|'conexion'|'servicio'}
  */
 export function motivoDeError(e) {
-  if (e instanceof Anthropic.AuthenticationError) return 'clave';
-  if (e instanceof Anthropic.RateLimitError) return 'limite_ia';
-  if (e instanceof Anthropic.BadRequestError) return 'peticion';
-  if (e instanceof Anthropic.APIConnectionError) return 'conexion';
+  const estado = Number(e?.status ?? e?.response?.status ?? e?.cause?.status);
+  if (estado === 401 || estado === 403) return 'clave';
+  if (estado === 429) return 'limite_ia';
+  if (estado === 400) return 'peticion';
+  if (e?.name === 'AbortError') return 'conexion';
+  if (e?.cause?.code === 'ECONNREFUSED' || e?.cause?.code === 'ENOTFOUND' || e instanceof TypeError) return 'conexion';
   return 'servicio';
 }
 
 /**
- * Arma la petición a Claude. El ORDEN importa para la caché de prompts: primero lo fijo (instrucciones, con
- * `cache_control`), después lo que cambia en cada petición (estado del jugador).
+ * Arma la petición para `models.generateContentStream`. Las instrucciones fijas (`prompt-jefe.md`) y el estado
+ * del jugador van juntas en `systemInstruction`; la conversación va en `contents`, traduciendo `assistant` →
+ * `model` (vocabulario de Gemini).
  * @param {import('./config.js').Config} config
  * @param {string} prompt     Instrucciones fijas (`prompt-jefe.md`).
  * @param {{role:string, content:string}[]} mensajes
@@ -40,25 +50,61 @@ export function motivoDeError(e) {
 export function armarPeticion(config, prompt, mensajes, contexto) {
   return {
     model: config.modelo,
-    max_tokens: config.maxTokens,
-    system: [
-      { type: 'text', text: prompt, cache_control: { type: 'ephemeral' } },
-      { type: 'text', text: textoContexto(contexto) },
-    ],
-    messages: mensajes,
-    output_config: { effort: config.esfuerzo },
-    ...(config.reintentoSeguridad ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {}),
+    contents: mensajes.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    config: {
+      systemInstruction: `${prompt}\n\n${textoContexto(contexto)}`,
+      maxOutputTokens: config.maxTokens,
+    },
   };
+}
+
+/**
+ * Núcleo del chat: arma la petición, recorre el streaming de Gemini y envía cada evento NDJSON con `enviar`.
+ * No escribe cabeceras ni cierra la respuesta — eso lo hace quien la llama, porque difiere entre el servidor
+ * Node y la función de Vercel.
+ * @param {Object} o
+ * @param {import('./config.js').Config} o.config
+ * @param {string} o.prompt
+ * @param {() => {models: {generateContentStream: Function}}} o.cliente  Cliente de la API (perezoso; en pruebas, uno falso).
+ * @param {{role:string, content:string}[]} o.mensajes
+ * @param {unknown} o.contexto
+ * @param {(evento: object) => void} o.enviar
+ * @param {{log: Function, error: Function}} [o.registro]  Por defecto, la consola. Nunca se registra el contenido de las conversaciones.
+ * @param {AbortSignal} [o.señal]  Para cortar la petición si la página cierra la conexión.
+ */
+export async function ejecutarChat({ config, prompt, cliente, mensajes, contexto, enviar, registro = console, señal }) {
+  const inicio = Date.now();
+  try {
+    const peticion = armarPeticion(config, prompt, mensajes, contexto);
+    const flujo = await cliente().models.generateContentStream({ ...peticion, config: { ...peticion.config, abortSignal: señal } });
+
+    let motivoParada;
+    let uso;
+    for await (const trozo of flujo) {
+      if (typeof trozo.text === 'string' && trozo.text) enviar({ t: 'delta', x: trozo.text });
+      const candidato = trozo.candidates?.[0];
+      if (candidato?.finishReason) motivoParada = candidato.finishReason;
+      if (trozo.usageMetadata) uso = trozo.usageMetadata;
+    }
+    if (motivoParada && BLOQUEADO.has(motivoParada)) enviar({ t: 'delta', x: SIN_RESPUESTA });
+    registro.log(`[jefe] ${config.modelo} ${Date.now() - inicio}ms entrada=${uso?.promptTokenCount ?? '?'} salida=${uso?.candidatesTokenCount ?? '?'} motivo=${motivoParada ?? 'STOP'}`);
+    enviar({ t: 'fin' });
+  } catch (e) {
+    if (señal?.aborted) return; // la página cerró el chat: no es un fallo
+    const motivo = motivoDeError(e);
+    registro.error(`[jefe] error (${motivo}): ${e?.status ?? ''} ${e?.message ?? e}`.slice(0, 300));
+    enviar({ t: 'error', m: motivo });
+  }
 }
 
 /**
  * @param {Object} deps
  * @param {import('./config.js').Config} deps.config
- * @param {string} deps.prompt                      Instrucciones fijas.
- * @param {() => {beta: {messages: {stream: Function}}}} deps.cliente  Cliente de la API (perezoso; en pruebas, uno falso).
+ * @param {string} deps.prompt
+ * @param {() => {models: {generateContentStream: Function}}} deps.cliente
  * @param {() => boolean} deps.hayClave
  * @param {(ip: string) => boolean} deps.permitido  Límite de uso.
- * @param {{log: Function, error: Function}} [deps.registro]  Por defecto, la consola. Nunca se registra el contenido de las conversaciones.
+ * @param {{log: Function, error: Function}} [deps.registro]
  * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, ip: string) => Promise<void>}
  */
 export function crearManejadorChat({ config, prompt, cliente, hayClave, permitido, registro = console }) {
@@ -68,7 +114,7 @@ export function crearManejadorChat({ config, prompt, cliente, hayClave, permitid
 
     let datos;
     try { datos = JSON.parse(await leerCuerpo(req)); } catch (e) {
-      if (e?.message === 'grande') { // se corta la conexión después de responder, para no seguir recibiendo
+      if (e?.message === 'grande') {
         res.setHeader('Connection', 'close');
         res.on('finish', () => req.destroy());
         return responderJson(res, 413, { error: 'cuerpo' });
@@ -79,28 +125,11 @@ export function crearManejadorChat({ config, prompt, cliente, hayClave, permitid
     if (!mensajes) return responderJson(res, 400, { error: 'mensajes' });
 
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    const enviar = (evento) => res.write(JSON.stringify(evento) + '\n');
-    const inicio = Date.now();
+    const enviar = (evento) => { if (!res.writableEnded) res.write(JSON.stringify(evento) + '\n'); };
+    const abortador = new AbortController();
+    res.on('close', () => abortador.abort());
 
-    try {
-      const flujo = cliente().beta.messages.stream(armarPeticion(config, prompt, mensajes, datos?.contexto));
-      res.on('close', () => { if (!res.writableEnded) flujo.abort(); }); // la persona cerró el chat o la pestaña
-
-      for await (const ev of flujo) {
-        if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') enviar({ t: 'delta', x: ev.delta.text });
-      }
-      const final = await flujo.finalMessage();
-      if (final.stop_reason === 'refusal') enviar({ t: 'delta', x: SIN_RESPUESTA });
-      const u = final.usage || {};
-      registro.log(`[jefe] ${config.modelo} ${Date.now() - inicio}ms entrada=${u.input_tokens} salida=${u.output_tokens} caché_leída=${u.cache_read_input_tokens ?? 0} caché_escrita=${u.cache_creation_input_tokens ?? 0} motivo=${final.stop_reason}`);
-      enviar({ t: 'fin' });
-    } catch (e) {
-      if (e instanceof Anthropic.APIUserAbortError) { if (!res.writableEnded) res.end(); return; } // cerró el chat: no es un fallo
-      const motivo = motivoDeError(e);
-      registro.error(`[jefe] error (${motivo}): ${e?.status ?? ''} ${e?.message ?? e}`.slice(0, 300));
-      if (!res.writableEnded) enviar({ t: 'error', m: motivo });
-    } finally {
-      if (!res.writableEnded) res.end();
-    }
+    await ejecutarChat({ config, prompt, cliente, mensajes, contexto: datos?.contexto, enviar, registro, señal: abortador.signal });
+    if (!res.writableEnded) res.end();
   };
 }

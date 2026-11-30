@@ -1,5 +1,5 @@
 /**
- * Pruebas del servidor completo con un cliente de Claude FALSO: sin red, sin clave y sin gastar créditos.
+ * Pruebas del servidor completo con un cliente de Gemini FALSO: sin red, sin clave y sin gastar créditos.
  * Cada prueba levanta un servidor real en un puerto libre y le habla por HTTP.
  */
 import test from 'node:test';
@@ -14,22 +14,18 @@ import { leerConfig } from '../lib/config.js';
 const silencio = { log() {}, error() {} };
 
 /** Cliente falso: devuelve trozos de texto y registra la petición recibida. */
-function clienteFalso({ trozos = ['Hola ', 'jugador'], stop = 'end_turn', fallar = null } = {}) {
+function clienteFalso({ trozos = ['Hola ', 'jugador'], finishReason = 'STOP', fallar = null } = {}) {
   const falso = {
     peticiones: [],
-    beta: {
-      messages: {
-        stream(peticion) {
-          falso.peticiones.push(peticion);
-          return {
-            abort() {},
-            async *[Symbol.asyncIterator]() {
-              if (fallar) throw fallar;
-              for (const x of trozos) yield { type: 'content_block_delta', delta: { type: 'text_delta', text: x } };
-            },
-            async finalMessage() { return { stop_reason: stop, usage: { input_tokens: 10, output_tokens: 5 } }; },
-          };
-        },
+    models: {
+      async generateContentStream(peticion) {
+        falso.peticiones.push(peticion);
+        async function* generador() {
+          if (fallar) throw fallar;
+          for (const x of trozos) yield { text: x };
+          yield { candidates: [{ finishReason }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } };
+        }
+        return generador();
       },
     },
   };
@@ -82,34 +78,21 @@ test('Chat: devuelve la respuesta en streaming NDJSON y termina con «fin»', as
   });
 });
 
-test('Chat: la petición a Claude lleva el prompt con caché, el estado del jugador y la configuración', async () => {
+test('Chat: la petición a Gemini lleva las instrucciones, el estado del jugador y la configuración', async () => {
   const cliente = clienteFalso();
   await conServidor({ cliente }, async (base) => {
     await (await post(base, pregunta)).text();
     const p = cliente.peticiones[0];
-    assert.equal(p.model, 'claude-opus-5-5');
-    assert.deepEqual(p.output_config, { effort: 'low' });
-    assert.deepEqual(p.betas, ['server-side-fallback-2026-07-01']);
-    assert.equal(p.fallbacks, 'default');
-    assert.equal(p.system[0].text, 'PROMPT FIJO');
-    assert.deepEqual(p.system[0].cache_control, { type: 'ephemeral' }, 'lo fijo, primero y cacheable');
-    assert.match(p.system[1].text, /XP: 50/, 'lo variable, después');
-    assert.equal(p.system[1].cache_control, undefined);
-    assert.deepEqual(p.messages, [{ role: 'user', content: '¿Cómo voy?' }]);
+    assert.equal(p.model, 'gemini-2.5-flash');
+    assert.deepEqual(p.contents, [{ role: 'user', parts: [{ text: '¿Cómo voy?' }] }]);
+    assert.match(p.config.systemInstruction, /^PROMPT FIJO/, 'lo fijo, primero');
+    assert.match(p.config.systemInstruction, /XP: 50/, 'el estado del jugador, después');
+    assert.equal(p.config.maxOutputTokens, 1500);
   });
 });
 
-test('Chat: sin el reintento de seguridad la petición no lleva betas ni fallbacks', async () => {
-  const cliente = clienteFalso();
-  await conServidor({ cliente, config: { reintentoSeguridad: false } }, async (base) => {
-    await (await post(base, pregunta)).text();
-    assert.equal('betas' in cliente.peticiones[0], false);
-    assert.equal('fallbacks' in cliente.peticiones[0], false);
-  });
-});
-
-test('Chat: un rechazo de seguridad se muestra como mensaje seguro con el 123, no en blanco', async () => {
-  await conServidor({ cliente: clienteFalso({ trozos: [], stop: 'refusal' }) }, async (base) => {
+test('Chat: un bloqueo de seguridad se muestra como mensaje seguro con el 123, no en blanco', async () => {
+  await conServidor({ cliente: clienteFalso({ trozos: [], finishReason: 'SAFETY' }) }, async (base) => {
     const eventos = await lineas(await post(base, pregunta));
     assert.deepEqual(eventos, [{ t: 'delta', x: SIN_RESPUESTA }, { t: 'fin' }]);
     assert.match(SIN_RESPUESTA, /123/);

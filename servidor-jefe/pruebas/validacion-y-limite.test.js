@@ -10,24 +10,20 @@ import { limpiarMensajes, textoContexto } from '../lib/validacion.js';
 test('Configuración: valores por defecto', () => {
   const c = leerConfig({}, [], '/srv/jefe');
   assert.equal(c.puerto, 3000);
-  assert.equal(c.modelo, 'claude-opus-5-5');
-  assert.equal(c.esfuerzo, 'low');
+  assert.equal(c.modelo, 'gemini-2.5-flash');
   assert.equal(c.maxTokens, 1500);
-  assert.equal(c.reintentoSeguridad, true);
   assert.equal(c.limitePorMinuto, 20);
   assert.equal(c.limitePorDia, 300);
   assert.equal(c.detrasDeProxy, false);
   assert.equal(c.origenCors, '');
-  assert.equal(c.urlApi, '', 'por defecto se usa la API oficial');
   assert.deepEqual(c.rutasExtra, {}, 'sin --dev no se publican las pruebas');
   assert.equal(c.dirWeb, path.resolve('/srv/jefe', '../src'));
 });
 
 test('Configuración: las variables de entorno mandan y --dev publica /__pruebas/', () => {
-  const c = leerConfig({ PORT: '8080', JEFE_MODELO: 'claude-sonnet-5-5', JEFE_FALLBACK: '0', JEFE_PROXY: '1', JEFE_LIMITE_MIN: '5', JEFE_ORIGEN: 'https://x.co' }, ['node', 'server.js', '--dev'], '/srv/jefe');
+  const c = leerConfig({ PORT: '8080', JEFE_MODELO: 'gemini-2.5-pro', JEFE_PROXY: '1', JEFE_LIMITE_MIN: '5', JEFE_ORIGEN: 'https://x.co' }, ['node', 'server.js', '--dev'], '/srv/jefe');
   assert.equal(c.puerto, 8080);
-  assert.equal(c.modelo, 'claude-sonnet-5-5');
-  assert.equal(c.reintentoSeguridad, false);
+  assert.equal(c.modelo, 'gemini-2.5-pro');
   assert.equal(c.detrasDeProxy, true);
   assert.equal(c.limitePorMinuto, 5);
   assert.equal(c.origenCors, 'https://x.co');

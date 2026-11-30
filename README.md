@@ -24,6 +24,14 @@ npm run dev:web                              # abre http://localhost:3000
 
 Sin clave de la API el juego funciona completo y el chat usa respuestas predefinidas. Para activar la IA, mira [servidor-jefe/README.md](servidor-jefe/README.md) (la clave vive solo en el servidor, nunca en la página).
 
+## Publicarlo en Vercel
+
+El repo ya trae `vercel.json` y `api/jefe.js`/`api/jefe/salud.js`: el juego se sirve como sitio estático (`src/`) y el chat corre como función serverless, reutilizando la misma lógica de `servidor-jefe/lib/`. Al importar el proyecto en Vercel:
+
+1. Verifica que el **directorio raíz** sea la raíz del repo (no `servidor-jefe/`) — Vercel a veces lo autodetecta mal si hay varios `package.json`.
+2. Define la variable de entorno `GEMINI_API_KEY` con tu clave de [Google AI Studio](https://aistudio.google.com/apikey).
+3. Despliega. Sin la clave, el juego funciona igual y el chat usa respuestas predefinidas.
+
 > El botón **APK para Android** de la portada es solo una **propuesta visual de desarrollo futuro**: todavía no existe un APK. Hoy la app se instala desde el navegador (PWA).
 
 ## Qué hay en cada carpeta
@@ -31,7 +39,7 @@ Sin clave de la API el juego funciona completo y el chat usa respuestas predefin
 | Carpeta | Contenido |
 |---|---|
 | [`src/`](src) | **El juego** (HTML + CSS + JavaScript sin dependencias ni paso de compilación). Se puede publicar tal cual en cualquier hosting de archivos. |
-| [`servidor-jefe/`](servidor-jefe) | Servidor Node que conecta el chat de EL JEFE con Claude sin exponer la clave. Opcional. |
+| [`servidor-jefe/`](servidor-jefe) | Servidor Node que conecta el chat de EL JEFE con Gemini (Google AI Studio) sin exponer la clave. Opcional. |
 | [`agente-el-jefe/`](agente-el-jefe) | Fuente única de las instrucciones de EL JEFE y paquete del agente de Microsoft 365 Copilot. |
 | [`pruebas/`](pruebas) | Pruebas unitarias (`unit/`, en Node) y pruebas en el navegador (`e2e/`). |
 | [`docs/`](docs) | Manual de usuario, arquitectura y guía para contribuir. |
@@ -43,7 +51,6 @@ Sin clave de la API el juego funciona completo y el chat usa respuestas predefin
 | `npm run dev:web` | Servidor de desarrollo en `http://localhost:3000` (juego + chat; incluye `/__pruebas/`). |
 | `npm start` | Igual, sin las rutas de pruebas (para publicar). |
 | `npm test` | Todas las pruebas unitarias y del servidor (sin red, sin clave, sin gastar créditos). |
-| `npm run dev:simulador` + `npm run dev:web:ia` | Prueba el chat con IA contra un **simulador** de la API (puerto 3100). |
 | `npm run agente` | Regenera el agente de Copilot y el prompt del servidor desde `agente-el-jefe/instrucciones.md`. |
 
 ## Para quien va a tocar el código

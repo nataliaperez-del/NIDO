@@ -1,5 +1,5 @@
 /**
- * GET /api/jefe/salud → { ia: true|false } (¿hay clave de Anthropic configurada en Vercel?)
+ * GET /api/jefe/salud → { ia: true|false } (¿hay clave de Gemini configurada en Vercel?)
  * Adaptación de `servidor-jefe/lib/app.js` a una Vercel Serverless Function.
  */
 import { leerConfig, hayClave } from '../../servidor-jefe/lib/config.js';

@@ -10,15 +10,13 @@
   "scripts": {
     "start": "node servidor-jefe/server.js",
     "dev:web": "node servidor-jefe/server.js --dev",
-    "dev:web:ia": "node --env-file=servidor-jefe/simulador/simulador.env servidor-jefe/server.js --dev",
-    "dev:simulador": "node servidor-jefe/simulador/mock-anthropic.js",
     "agente": "node agente-el-jefe/construir.js",
     "sprites": "node herramientas/exportar-sprites.js",
     "test": "node --test \"pruebas/unit/*.test.js\" \"servidor-jefe/pruebas/*.test.js\"",
     "test:juego": "node --test \"pruebas/unit/*.test.js\"",
     "test:servidor": "node --test \"servidor-jefe/pruebas/*.test.js\""
   },
-    "dependencies": {
-          "@anthropic-ai/sdk": "^0.132.0"
-    }
+  "dependencies": {
+    "@google/genai": "^1.0.0"
+  }
 }
