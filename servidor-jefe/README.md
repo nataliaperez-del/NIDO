@@ -45,7 +45,7 @@ Para probar el chat real con IA en el navegador no hay simulador: hace falta una
 
 ## Modelo y costos
 
-Por defecto usa **`gemini-3.8-flash`**, pensado para un asistente de ayuda que no necesita razonar mucho. Revisa el precio vigente por millón de tokens en [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing); el nivel gratis de Google AI Studio suele alcanzar para pruebas y uso moderado.
+Por defecto usa **`gemini-3.8-flash`** y, si está saturado, retirado o sin cuota, prueba automáticamente `gemini-flash-latest` y `gemini-flash-lite-latest` (`JEFE_MODELO` admite varios modelos separados por comas; el primero es el principal), pensado para un asistente de ayuda que no necesita razonar mucho. Revisa el precio vigente por millón de tokens en [ai.google.dev/gemini-api/docs/pricing](https://ai.google.dev/gemini-api/docs/pricing); el nivel gratis de Google AI Studio suele alcanzar para pruebas y uso moderado.
 
 Si prefieres más calidad de razonamiento a cambio de más costo, cambia `JEFE_MODELO` en `.env` (o en las variables del hosting) por otro modelo de [la lista de Gemini](https://ai.google.dev/gemini-api/docs/models); es decisión tuya. Google retira modelos con el tiempo: si el chat responde «servicio» y el registro dice 404, actualiza el modelo. Mide el consumo real con los registros antes de abrirlo al público.
 

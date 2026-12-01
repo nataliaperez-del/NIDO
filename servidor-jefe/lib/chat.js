@@ -46,10 +46,11 @@ export function motivoDeError(e) {
  * @param {string} prompt     Instrucciones fijas (`prompt-jefe.md`).
  * @param {{role:string, content:string}[]} mensajes
  * @param {unknown} contexto  Resumen numérico del juego enviado por la página.
+ * @param {string} [modelo]   Modelo a usar (por defecto, el principal).
  */
-export function armarPeticion(config, prompt, mensajes, contexto) {
+export function armarPeticion(config, prompt, mensajes, contexto, modelo = config.modelo) {
   return {
-    model: config.modelo,
+    model: modelo,
     contents: mensajes.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
     config: {
       systemInstruction: `${prompt}\n\n${textoContexto(contexto)}`,
@@ -73,27 +74,37 @@ export function armarPeticion(config, prompt, mensajes, contexto) {
  * @param {AbortSignal} [o.señal]  Para cortar la petición si la página cierra la conexión.
  */
 export async function ejecutarChat({ config, prompt, cliente, mensajes, contexto, enviar, registro = console, señal }) {
-  const inicio = Date.now();
-  try {
-    const peticion = armarPeticion(config, prompt, mensajes, contexto);
-    const flujo = await cliente().models.generateContentStream({ ...peticion, config: { ...peticion.config, abortSignal: señal } });
+  const modelos = config.modelos?.length ? config.modelos : [config.modelo];
+  for (let i = 0; i < modelos.length; i += 1) {
+    const modelo = modelos[i];
+    const inicio = Date.now();
+    let huboTexto = false;
+    try {
+      const peticion = armarPeticion(config, prompt, mensajes, contexto, modelo);
+      const flujo = await cliente().models.generateContentStream({ ...peticion, config: { ...peticion.config, abortSignal: señal } });
 
-    let motivoParada;
-    let uso;
-    for await (const trozo of flujo) {
-      if (typeof trozo.text === 'string' && trozo.text) enviar({ t: 'delta', x: trozo.text });
-      const candidato = trozo.candidates?.[0];
-      if (candidato?.finishReason) motivoParada = candidato.finishReason;
-      if (trozo.usageMetadata) uso = trozo.usageMetadata;
+      let motivoParada;
+      let uso;
+      for await (const trozo of flujo) {
+        if (typeof trozo.text === 'string' && trozo.text) { huboTexto = true; enviar({ t: 'delta', x: trozo.text }); }
+        const candidato = trozo.candidates?.[0];
+        if (candidato?.finishReason) motivoParada = candidato.finishReason;
+        if (trozo.usageMetadata) uso = trozo.usageMetadata;
+      }
+      if (motivoParada && BLOQUEADO.has(motivoParada)) enviar({ t: 'delta', x: SIN_RESPUESTA });
+      registro.log(`[jefe] ${modelo} ${Date.now() - inicio}ms entrada=${uso?.promptTokenCount ?? '?'} salida=${uso?.candidatesTokenCount ?? '?'} motivo=${motivoParada ?? 'STOP'}`);
+      enviar({ t: 'fin' });
+      return;
+    } catch (e) {
+      if (señal?.aborted) return; // la página cerró el chat: no es un fallo
+      const motivo = motivoDeError(e);
+      registro.error(`[jefe] error (${motivo}) con ${modelo}: ${e?.status ?? ''} ${e?.message ?? e}`.slice(0, 300));
+      // Si el modelo no existe, está saturado o sin cuota, y aún no se mostró nada, se prueba el siguiente.
+      const hayRespaldo = i < modelos.length - 1 && !huboTexto && (motivo === 'servicio' || motivo === 'limite_ia');
+      if (hayRespaldo) continue;
+      enviar({ t: 'error', m: motivo });
+      return;
     }
-    if (motivoParada && BLOQUEADO.has(motivoParada)) enviar({ t: 'delta', x: SIN_RESPUESTA });
-    registro.log(`[jefe] ${config.modelo} ${Date.now() - inicio}ms entrada=${uso?.promptTokenCount ?? '?'} salida=${uso?.candidatesTokenCount ?? '?'} motivo=${motivoParada ?? 'STOP'}`);
-    enviar({ t: 'fin' });
-  } catch (e) {
-    if (señal?.aborted) return; // la página cerró el chat: no es un fallo
-    const motivo = motivoDeError(e);
-    registro.error(`[jefe] error (${motivo}): ${e?.status ?? ''} ${e?.message ?? e}`.slice(0, 300));
-    enviar({ t: 'error', m: motivo });
   }
 }
 

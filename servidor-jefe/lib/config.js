@@ -8,7 +8,8 @@ import path from 'node:path';
 /**
  * @typedef {Object} Config
  * @property {number}  puerto
- * @property {string}  modelo         Modelo de Gemini (Google AI Studio).
+ * @property {string}  modelo         Modelo principal de Gemini (Google AI Studio).
+ * @property {string[]} modelos        El principal y, después, los de respaldo: si uno está saturado, retirado o sin cuota se prueba el siguiente.
  * @property {number}  maxTokens      Tope de la respuesta.
  * @property {string}  dirWeb         Carpeta del juego que se sirve.
  * @property {string}  origenCors     Dominio de la página, solo si se sirve desde otro dominio ('' = mismo origen).
@@ -25,14 +26,19 @@ import path from 'node:path';
  * @param {string} carpeta          Carpeta de este servidor (para resolver rutas relativas).
  * @returns {Config}
  */
+/** Modelos por defecto: el actual y dos alias que Google mantiene apuntando a su Flash más reciente (así un retiro no deja el chat sin IA). */
+const MODELOS_POR_DEFECTO = 'gemini-3.8-flash,gemini-flash-latest,gemini-flash-lite-latest';
+
 export function leerConfig(env = process.env, argv = process.argv, carpeta = process.cwd()) {
+  const modelos = (env.JEFE_MODELO || MODELOS_POR_DEFECTO).split(',').map((m) => m.trim()).filter(Boolean);
   const numero = (valor, porDefecto) => (valor === undefined || valor === '' || !Number.isFinite(Number(valor)) ? porDefecto : Number(valor));
   const rutasExtra = {};
   if (argv.includes('--dev')) rutasExtra['/__pruebas/'] = path.resolve(carpeta, '../pruebas');
 
   return {
     puerto: numero(env.PORT, 3000),
-    modelo: env.JEFE_MODELO || 'gemini-3.8-flash',
+    modelo: modelos[0],
+    modelos,
     maxTokens: numero(env.JEFE_MAX_TOKENS, 1500),
     dirWeb: path.resolve(carpeta, env.JEFE_WEB || '../src'),
     origenCors: env.JEFE_ORIGEN || '',
