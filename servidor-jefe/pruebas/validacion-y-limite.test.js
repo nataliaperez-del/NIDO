@@ -10,7 +10,7 @@ import { limpiarMensajes, textoContexto } from '../lib/validacion.js';
 test('Configuración: valores por defecto', () => {
   const c = leerConfig({}, [], '/srv/jefe');
   assert.equal(c.puerto, 3000);
-  assert.equal(c.modelo, 'gemini-2.5-flash');
+  assert.equal(c.modelo, 'gemini-3.8-flash');
   assert.equal(c.maxTokens, 1500);
   assert.equal(c.limitePorMinuto, 20);
   assert.equal(c.limitePorDia, 300);

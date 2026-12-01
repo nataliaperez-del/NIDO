@@ -9,3 +9,6 @@ servidor-jefe/simulador/ultima-peticion.json
 /Entrega final/
 /nido.html
 src/assets/audio/*.zip
+
+.vercel
+.env*

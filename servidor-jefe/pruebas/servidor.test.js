@@ -83,7 +83,7 @@ test('Chat: la petición a Gemini lleva las instrucciones, el estado del jugador
   await conServidor({ cliente }, async (base) => {
     await (await post(base, pregunta)).text();
     const p = cliente.peticiones[0];
-    assert.equal(p.model, 'gemini-2.5-flash');
+    assert.equal(p.model, 'gemini-3.8-flash');
     assert.deepEqual(p.contents, [{ role: 'user', parts: [{ text: '¿Cómo voy?' }] }]);
     assert.match(p.config.systemInstruction, /^PROMPT FIJO/, 'lo fijo, primero');
     assert.match(p.config.systemInstruction, /XP: 50/, 'el estado del jugador, después');

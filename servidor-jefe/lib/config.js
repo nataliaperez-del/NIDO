@@ -32,7 +32,7 @@ export function leerConfig(env = process.env, argv = process.argv, carpeta = pro
 
   return {
     puerto: numero(env.PORT, 3000),
-    modelo: env.JEFE_MODELO || 'gemini-2.5-flash',
+    modelo: env.JEFE_MODELO || 'gemini-3.8-flash',
     maxTokens: numero(env.JEFE_MAX_TOKENS, 1500),
     dirWeb: path.resolve(carpeta, env.JEFE_WEB || '../src'),
     origenCors: env.JEFE_ORIGEN || '',
