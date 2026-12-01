@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { estadisticasDe, mensajeDeApodoInvalido, ordenarFamilia } from '../../src/js/dominio/familia.js';
+import { estadisticasDe, mensajeDeApodoInvalido, normalizarApodo, ordenarFamilia } from '../../src/js/dominio/familia.js';
 
 const HOY = '2026-10-07';
 const AHORA = new Date(2026, 9, 7, 12);
@@ -25,7 +25,7 @@ test('Nickname: no permite repetidos aunque cambien las mayúsculas', () => {
 
 test('estadisticasDe: XP, racha, hábitos de hoy y días sin marcar', () => {
   const fila = estadisticasDe('Mama', { days: { '2026-10-06': habitos(2), '2026-10-05': habitos(1) }, kit: ['k1'], fam: 3, rd: { agua: { r: 2, c: 1, done: [] }, fuego: { r: 1, c: 0, done: [] } } }, HOY, AHORA);
-  assert.equal(fila.xp, 3 * 10 + 5);
+  assert.equal(fila.xp, 3 * 20 + 5);
   assert.equal(fila.racha, 2);
   assert.equal(fila.hoy, 0);
   assert.equal(fila.jugadas, 1);
@@ -44,9 +44,9 @@ test('Ranking familiar: orden por XP, puestos y estados (lidera / al día / ayud
   const filas = ordenarFamilia({
     Sofi: miembro({}),                                                      // nunca empezó
     Luis: miembro({ '2026-10-04': habitos(1) }),                            // 3 días sin marcar
-    Papa: miembro({ [HOY]: habitos(4) }),                                   // 40 XP < 40 % de 120
-    Juan: miembro({ '2026-10-06': habitos(10) }),                           // 100 XP, ayer
-    Mama: miembro({ [HOY]: habitos(6), '2026-10-06': habitos(6) }),         // 120 XP
+    Papa: miembro({ [HOY]: habitos(4) }),                                   // 80 XP < 40 % de 240
+    Juan: miembro({ '2026-10-06': habitos(10) }),                           // 200 XP, ayer
+    Mama: miembro({ [HOY]: habitos(6), '2026-10-06': habitos(6) }),         // 240 XP
   }, HOY, AHORA);
 
   assert.deepEqual(filas.map((f) => f.apodo), ['Mama', 'Juan', 'Papa', 'Luis', 'Sofi']);
@@ -74,4 +74,17 @@ test('Ranking familiar: los empates en XP se resuelven por racha y luego por nom
 
 test('Ranking familiar: lista vacía no falla', () => {
   assert.deepEqual(ordenarFamilia({}, HOY, AHORA), []);
+});
+
+test('normalizarApodo: quita espacios de los extremos y convierte los del medio en guion bajo', () => {
+  assert.equal(normalizarApodo('  Los Salazar '), 'Los_Salazar');
+  assert.equal(normalizarApodo('Natalia   Elizabeth  Pérez'), 'Natalia_Elizabeth_Pérez');
+  assert.equal(normalizarApodo('Mama'), 'Mama');
+  assert.equal(mensajeDeApodoInvalido(normalizarApodo('Los Salazar'), []), '', 'el resultado es un nickname válido');
+});
+
+test('Nickname: el mensaje de error explica qué falta y no habla de espacios (se convierten solos)', () => {
+  const m = mensajeDeApodoInvalido('a@b', []);
+  assert.match(m, /2 a 16/);
+  assert.doesNotMatch(m, /sin espacios/);
 });

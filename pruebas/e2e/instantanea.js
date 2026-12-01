@@ -91,7 +91,7 @@ async function recorrerVentanas(prefijo, salida) {
 /** Marca (hace clic en) los primeros `cantidad` hábitos sin marcar de un nivel. */
 async function marcarHabitos(nivel, cantidad) {
   for (let i = 0; i < cantidad; i += 1) {
-    const casilla = [...document.querySelectorAll(`#z-${nivel} .reto input`)].find((c) => !c.checked);
+    const casilla = [...document.querySelectorAll(`#z-${nivel} .retos:not(.malos) .reto input`)].find((c) => !c.checked);
     if (!casilla) break;
     casilla.click();
     await esperar(60);
@@ -112,6 +112,7 @@ async function irA(vista) {
  */
 export async function capturar() {
   const salida = {};
+  localStorage.setItem('ysph-caso-oculto', '1'); // sin la narrativa de entrada: no es parte de lo que se compara
   await document.fonts.ready; // con la tipografía sin cargar, los textos miden distinto
   await esperar(800);         // deja que terminen las animaciones de entrada
 

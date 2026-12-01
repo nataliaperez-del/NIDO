@@ -28,8 +28,8 @@ test('Los símbolos son SVG simples (sin scripts ni atributos de evento)', () =>
 });
 
 test('El ranking familiar informa la insignia de cada integrante según su XP', () => {
-  const fila = (xp) => estadisticasDe('Ana', { days: { '2026-10-06': Array.from({ length: xp / 10 }, (_, i) => `h${i}`) }, kit: [], fam: 3 }, '2026-10-07', new Date(2026, 9, 7));
-  assert.equal(fila(10).insignia, 'Aspirante');
+  const fila = (xp) => estadisticasDe('Ana', { days: { '2026-10-06': Array.from({ length: xp / 20 }, (_, i) => `h${i}`) }, kit: [], fam: 3 }, '2026-10-07', new Date(2026, 9, 7));
+  assert.equal(fila(20).insignia, 'Aspirante');
   assert.equal(fila(60).insignia, 'Semilla');
   assert.equal(fila(400).insignia, 'Guardián');
 });

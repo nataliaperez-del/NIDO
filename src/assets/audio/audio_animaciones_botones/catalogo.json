@@ -1,0 +1,164 @@
+[
+  {
+    "archivo": "01-retos-marcar-habito-bueno.wav",
+    "id": "bien",
+    "parte": "Retos · marcar",
+    "momento": "Al marcar un hábito bueno",
+    "descripcion": "Campanita corta que sube de tono: «bien hecho».",
+    "segundos": 0.27,
+    "bytes": 23858
+  },
+  {
+    "archivo": "02-retos-desmarcar.wav",
+    "id": "quitar",
+    "parte": "Retos · marcar",
+    "momento": "Al desmarcar un hábito o un descuido",
+    "descripcion": "Toque suave que baja un poco: deshacer.",
+    "segundos": 0.15,
+    "bytes": 13274
+  },
+  {
+    "archivo": "03-retos-reconocer-descuido.wav",
+    "id": "mal",
+    "parte": "Retos · marcar",
+    "momento": "Al reconocer un descuido («Lo hice hoy»)",
+    "descripcion": "Golpe grave y áspero: el enemigo se fortalece.",
+    "segundos": 0.32,
+    "bytes": 28268
+  },
+  {
+    "archivo": "04-combate-senal-agua-gotas.wav",
+    "id": "senal-gotas",
+    "parte": "Combate · señal del salvador",
+    "momento": "Nivel Agua: el salvador lanza su señal",
+    "descripcion": "Seis gotitas burbujeantes que suben de tono.",
+    "segundos": 0.43,
+    "bytes": 37530
+  },
+  {
+    "archivo": "05-combate-senal-energia-rayo.wav",
+    "id": "senal-rayo",
+    "parte": "Combate · señal del salvador",
+    "momento": "Nivel Energía: el salvador lanza su señal",
+    "descripcion": "Descarga eléctrica con chasquidos.",
+    "segundos": 0.36,
+    "bytes": 31796
+  },
+  {
+    "archivo": "06-combate-senal-calor-bruma.wav",
+    "id": "senal-bruma",
+    "parte": "Combate · señal del salvador",
+    "momento": "Nivel Calor: el salvador lanza su señal",
+    "descripcion": "Soplo fresco que se expande, como una bruma.",
+    "segundos": 0.66,
+    "bytes": 58256
+  },
+  {
+    "archivo": "07-combate-senal-fuego-espuma.wav",
+    "id": "senal-espuma",
+    "parte": "Combate · señal del salvador",
+    "momento": "Nivel Fuego: el salvador lanza su señal",
+    "descripcion": "Tres siseos de espuma de extintor.",
+    "segundos": 0.48,
+    "bytes": 42380
+  },
+  {
+    "archivo": "08-combate-senal-sismo-ondas.wav",
+    "id": "senal-ondas",
+    "parte": "Combate · señal del salvador",
+    "momento": "Nivel Sismo: el salvador lanza su señal",
+    "descripcion": "Retumbo grave de ondas de choque.",
+    "segundos": 0.71,
+    "bytes": 62666
+  },
+  {
+    "archivo": "09-combate-impacto-en-enemigo.wav",
+    "id": "impacto",
+    "parte": "Combate · impactos y caídas",
+    "momento": "La señal del salvador golpea al enemigo",
+    "descripcion": "Golpe seco con un destello de ruido.",
+    "segundos": 0.24,
+    "bytes": 21212
+  },
+  {
+    "archivo": "10-combate-enemigo-derrotado.wav",
+    "id": "enemigo-cae",
+    "parte": "Combate · impactos y caídas",
+    "momento": "El enemigo cae (tercer hábito bueno)",
+    "descripcion": "Desintegración que baja de tono y termina en tres notas brillantes.",
+    "segundos": 1.07,
+    "bytes": 94418
+  },
+  {
+    "archivo": "11-combate-ataque-del-enemigo.wav",
+    "id": "rafaga",
+    "parte": "Combate · impactos y caídas",
+    "momento": "El enemigo lanza su ráfaga de brasas (descuido)",
+    "descripcion": "Crepitar de brasas con un zumbido que sube.",
+    "segundos": 0.36,
+    "bytes": 31796
+  },
+  {
+    "archivo": "12-combate-golpe-en-salvador.wav",
+    "id": "golpe",
+    "parte": "Combate · impactos y caídas",
+    "momento": "La ráfaga golpea al salvador",
+    "descripcion": "Golpe sordo y metálico.",
+    "segundos": 0.23,
+    "bytes": 20330
+  },
+  {
+    "archivo": "13-combate-salvador-cae.wav",
+    "id": "salvador-cae",
+    "parte": "Combate · impactos y caídas",
+    "momento": "El salvador cae (tercer descuido)",
+    "descripcion": "Tono largo que se apaga hacia lo grave.",
+    "segundos": 0.81,
+    "bytes": 71486
+  },
+  {
+    "archivo": "14-resultado-victoria.wav",
+    "id": "victoria",
+    "parte": "Resultados de la jugada",
+    "momento": "Se abre «¡Jugada completada!»",
+    "descripcion": "Arpegio ascendente de cuatro notas.",
+    "segundos": 0.81,
+    "bytes": 71486
+  },
+  {
+    "archivo": "15-resultado-insignia-nueva.wav",
+    "id": "insignia",
+    "parte": "Resultados de la jugada",
+    "momento": "Se abre «¡Jugada completada!» con una insignia nueva",
+    "descripcion": "El arpegio de la victoria más un destello agudo final.",
+    "segundos": 1.17,
+    "bytes": 103240
+  },
+  {
+    "archivo": "16-resultado-derrota.wav",
+    "id": "derrota",
+    "parte": "Resultados de la jugada",
+    "momento": "Se abre «¡Tu salvador cayó!»",
+    "descripcion": "Tres notas que descienden, serias pero no dramáticas.",
+    "segundos": 1.04,
+    "bytes": 91772
+  },
+  {
+    "archivo": "17-narrativa-abre-el-panel.wav",
+    "id": "panel",
+    "parte": "Narrativa de EL JEFE",
+    "momento": "Se abre el panel «¿Tu familia está lista?»",
+    "descripcion": "Barrido ascendente tipo «encendido» de un visor.",
+    "segundos": 0.41,
+    "bytes": 36206
+  },
+  {
+    "archivo": "18-narrativa-cambio-de-escena.wav",
+    "id": "escena",
+    "parte": "Narrativa de EL JEFE",
+    "momento": "Al pasar de una escena a otra",
+    "descripcion": "Dos notitas rápidas: «clic» de interfaz.",
+    "segundos": 0.22,
+    "bytes": 19448
+  }
+]

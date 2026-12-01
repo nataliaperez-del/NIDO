@@ -1,6 +1,6 @@
 # Agente EL JEFE — paquete corregido
 
-Asistente de ayuda de «¿Y si pasa hoy?». Sustituye al paquete anterior; conserva el mismo `id`, así que **actualiza** el agente existente en lugar de crear otro.
+Asistente de ayuda de «NIDO». Sustituye al paquete anterior; conserva el mismo `id`, así que **actualiza** el agente existente en lugar de crear otro.
 
 ## Archivos
 | Archivo | Contenido |

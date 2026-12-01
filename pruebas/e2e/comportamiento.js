@@ -44,6 +44,7 @@ const ultimoDelBot = () => [...$$('.jm.bot:not(.typing)')].pop();
 
 /** Ejecuta todas las pruebas y devuelve la tabla de resultados. */
 export async function ejecutar({ conIA = false } = {}) {
+  for (let i = 0; i < 100 && !window.__ysph; i += 1) await esperar(50); // espera a que el juego termine de arrancar
   const { ok, filas } = crearRegistro();
 
   /* ---------- 1. Presentación inicial ---------- */
@@ -58,6 +59,7 @@ export async function ejecutar({ conIA = false } = {}) {
   }
 
   /* ---------- 2. Entrar, nickname y persistencia ---------- */
+  localStorage.setItem('ysph-caso-oculto', '1'); // para estas pruebas, la narrativa de entrada no estorba (se prueba aparte, en 7c)
   $('.cta-top [data-go="retos"]').click();
   await esperar(150);
   ok('Nickname: se pide al entrar por primera vez', !!$('.modal #nkIn'));
@@ -68,7 +70,7 @@ export async function ejecutar({ conIA = false } = {}) {
     await esperar(50);
     return $('.nk-err')?.textContent || '';
   };
-  ok('Nickname: rechaza espacios', (await probarApodo('a b')).includes('sin espacios'));
+  ok('Nickname: rechaza símbolos y el error se ve (con aviso)', (await probarApodo('a@b')).includes('⚠') && $('#nkIn').getAttribute('aria-invalid') === 'true');
   ok('Nickname: rechaza uno demasiado corto', (await probarApodo('x')).includes('2 a 16'));
   await probarApodo('Mama');
   await esperar(300);
@@ -77,19 +79,22 @@ export async function ejecutar({ conIA = false } = {}) {
   ok('Almacenamiento: forma estable {famName, active, members}', guardado && guardado.active === 'Mama' && guardado.members?.Mama && 'famName' in guardado, JSON.stringify(Object.keys(guardado || {})));
 
   /* ---------- 3. Marcar hábitos y completar una jugada ---------- */
-  const casillas = () => $$('#z-agua .reto input');
+  const casillas = () => $$('#z-agua .retos:not(.malos) .reto input');
+  const descuidos = () => $$('#z-agua .retos.malos .reto input');
+  ok('Retos: cada nivel muestra 3 hábitos buenos y 3 descuidos', casillas().length === 3 && descuidos().length === 3);
+  ok('Retos: hay dos barras de vida de 3 (enemigo y salvador)', $$('#z-agua .hp').length === 2 && $$('#z-agua .hp i').length === 6);
   casillas()[0].click();
   await esperar(120);
-  ok('Retos: marcar un hábito baja la vida del enemigo (5/6)', $('#z-agua .hp-row span:last-child').textContent === '5/6');
+  ok('Retos: marcar un hábito bueno baja la vida del enemigo (2/3)', $('#z-agua .hp-row span:last-child').textContent === '2/3');
   ok('Retos: la casilla queda marcada y se guarda en el día', casillas()[0].checked && Object.keys(JSON.parse(localStorage.getItem('ysph-v2')).members.Mama.days).length === 1);
   casillas()[0].click();
   await esperar(120);
-  ok('Retos: se puede desmarcar (vuelve a 6/6)', $('#z-agua .hp-row span:last-child').textContent === '6/6' && !casillas()[0].checked);
+  ok('Retos: se puede desmarcar (vuelve a 3/3)', $('#z-agua .hp-row span:last-child').textContent === '3/3' && !casillas()[0].checked);
   for (const c of casillas()) { c.click(); await esperar(40); }
-  ok('Retos: al marcar los 6 aún no hay ventana (se deja caer al enemigo)', !$('.modal'));
+  ok('Retos: al marcar los 3 buenos aún no hay ventana (se deja caer al enemigo)', !$('.modal'));
   await esperar(2600);
   const v1 = $('.modal');
-  ok('Ventanas: al completar los 6 sale «¡Jugada 1 completada!» con 6 hábitos nuevos', v1 && /Jugada 1 completada/.test(v1.textContent) && $$('.rlist li', v1).length === 6);
+  ok('Ventanas: al ganar sale «¡Jugada 1 completada!» con 3 hábitos buenos y 3 descuidos nuevos', v1 && /Jugada 1 completada/.test(v1.textContent) && $$('.rlist li', v1).length === 6 && $$('.rlist li.malo', v1).length === 3);
   ok('Ventanas: muestra la insignia ganada (Semilla) con su escudo y su lema', !!$('.ins-grande', v1) && /Nueva insignia: Semilla/.test(v1.textContent), $('.ins-texto', v1)?.textContent);
   ok('Ventanas: no queda nada de la historia (capítulos, partes)', !/[Cc]ap[ií]tulo|Parte \d/.test(v1.textContent));
   ok('Ventanas: el foco queda dentro de la ventana', v1.contains(document.activeElement));
@@ -98,8 +103,25 @@ export async function ejecutar({ conIA = false } = {}) {
   await esperar(150);
   ok('Ventanas: Esc la cierra', !$('.modal'));
   ok('Retos: la tarjeta de cada nivel muestra tu insignia y cuánto falta', $$('.lvl-ins .ins').length === 5 && /Explorador/.test($('#z-agua .lvl-ins').textContent), $('#z-agua .lvl-ins')?.textContent);
-  ok('Retos: empieza la jugada 2 con otros hábitos y vida 6/6', /Jugada 2/.test($('#z-agua .lvl').textContent) && $('#z-agua .hp-row span:last-child').textContent === '6/6');
+  ok('Retos: empieza la jugada 2 con otros hábitos y las dos vidas en 3/3', /Jugada 2/.test($('#z-agua .lvl').textContent) && $('#z-agua .hp-row span:last-child').textContent === '3/3' && $('#z-agua .hp-row.ally span:last-child').textContent === '3/3');
   ok('Estado: la jugada completada queda registrada (c=1, r=2)', (() => { const j = JSON.parse(localStorage.getItem('ysph-v2')).members.Mama.rd.agua; return j.c === 1 && j.r === 2; })());
+
+  /* ---------- 3b. Descuidos: el enemigo se fortalece y el salvador cae ---------- */
+  descuidos()[0].click();
+  await esperar(150);
+  ok('Descuidos: reconocer uno baja la vida del salvador (2/3) y marca la casilla', $('#z-agua .hp-row.ally span:last-child').textContent === '2/3' && descuidos()[0].checked);
+  ok('Descuidos: el enemigo se hace más fuerte (variable visual) y se avisa', $('#z-agua').dataset.mal === '1' && /se hizo más fuerte/.test($('#z-agua .msg').textContent), $('#z-agua .msg')?.textContent);
+  ok('Descuidos: se guarda como descuido en el día (no como hábito bueno)', (() => { const m = JSON.parse(localStorage.getItem('ysph-v2')).members.Mama; return m.days[Object.keys(m.days)[0]].some((id) => /^ma\d+$/.test(id)); })());
+  descuidos()[1].click(); await esperar(100);
+  descuidos()[2].click();
+  await esperar(2900);
+  const vd = $('.modal');
+  ok('Derrota: con 3 descuidos primero cae el salvador y se explica cómo corregirlos', vd && /Tu salvador cayó/.test(vd.textContent) && $$('.rlist.corregir li', vd).length === 3, vd?.textContent.slice(0, 120));
+  ok('Derrota: cada descuido se muestra con su hábito opuesto', $$('.rlist.corregir li s', vd).length === 3 && $$('.rlist.corregir li b', vd).length === 3);
+  vd.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await esperar(150);
+  ok('Derrota: la jugada se repite (misma ronda, vidas 3/3, nada marcado, intento 2)', /Jugada 2 · intento 2/.test($('#z-agua .lvl').textContent) && $('#z-agua .hp-row.ally span:last-child').textContent === '3/3' && !$('#z-agua .reto input:checked'), $('#z-agua .lvl')?.textContent);
+  ok('Estado: queda registrada la derrota (l=1) sin perder la jugada ganada (c=1, r=2)', (() => { const j = JSON.parse(localStorage.getItem('ysph-v2')).members.Mama.rd.agua; return j.l === 1 && j.c === 1 && j.r === 2; })());
 
   /* ---------- 4. Mochila ---------- */
   $('#appMenuBtn').click(); await esperar(80);
@@ -143,6 +165,93 @@ export async function ejecutar({ conIA = false } = {}) {
   $('#resetAll').click(); $('#resetAll').click(); await esperar(150);
   ok('Reinicio: pide confirmar con un segundo toque y avisa', $('#resetNote').textContent === 'Progreso reiniciado.');
   ok('Reinicio: no borra a los demás integrantes', Object.keys(JSON.parse(localStorage.getItem('ysph-v2')).members).length === 2);
+
+  /* ---------- 7b. Narrativa «¿Tu familia está lista?» ---------- */
+  const siguienteCaso = () => $$('.caso-nav button').find((b) => /Siguiente|Aceptar/.test(b.textContent));
+  $('#v-retos [data-caso]').click();
+  await esperar(250);
+  ok('Narrativa: se abre con EL JEFE (imagen) en la escena 1 de 6', !!$('.modal.caso, .modal .caso') && !!$('.caso-head img') && /Escena 01\/06/.test($('.modal .ctag').textContent) && /Hola, soy EL JEFE/.test($('.caso-jefe').textContent));
+  ok('Narrativa: la escena 1 contrasta lo que no se controla con lo que sí', $$('.caso-col').length === 2);
+  // Narrador: se sustituyen Audio y la voz del navegador por registros (en la prueba no se oye nada)
+  const AudioReal = window.Audio;
+  const voz = window.speechSynthesis;
+  const vozReal = voz ? { speak: voz.speak.bind(voz), cancel: voz.cancel.bind(voz) } : null;
+  const pedidos = []; const velocidades = []; const leidas = [];
+  let archivoExiste = (src) => /\.wav$/.test(src);
+  window.Audio = function (src) {
+    const a = new EventTarget();
+    a.src = src; a.playbackRate = 1; a.pause = () => {};
+    a.play = () => {
+      pedidos.push(src); velocidades.push(a.playbackRate);
+      if (archivoExiste(src)) { setTimeout(() => a.dispatchEvent(new Event('ended')), 20); return Promise.resolve(); }
+      setTimeout(() => a.dispatchEvent(new Event('error')), 5);
+      return Promise.reject(new Error('no existe'));
+    };
+    return a;
+  };
+  if (voz) { voz.speak = (u) => { leidas.push(u.text); setTimeout(() => u.onend && u.onend(), 15); }; voz.cancel = () => {}; }
+  const botonVoz = $('.caso-escuchar');
+  ok('Narrador: hay un botón «Escuchar a EL JEFE», el selector de velocidad y «Narrar y avanzar solo»', !!botonVoz && /Escuchar a EL JEFE/.test(botonVoz.textContent) && !!$('.caso-vel select') && $$('.caso-voz input[type=checkbox]').length >= 2);
+  ok('Narrador: la velocidad por defecto es «Normal»', $('.caso-vel select').value === '1');
+  botonVoz.click();
+  ok('Narrador: al pulsar «Escuchar» el botón pasa a «Detener la voz»', /Detener la voz/.test(botonVoz.textContent));
+  await esperar(250);
+  ok('Narrador: reproduce el AUDIO de la escena, buscando primero .mp3, luego .ogg y por último .wav', pedidos.length === 3 && /narrador-01-pregunta\.mp3$/.test(pedidos[0]) && /\.ogg$/.test(pedidos[1]) && /narrador-01-pregunta\.wav$/.test(pedidos[2]), JSON.stringify(pedidos));
+  ok('Narrador: al terminar el audio el botón vuelve a «Escuchar»', /Escuchar a EL JEFE/.test($('.caso-escuchar').textContent));
+  $('.caso-vel select').value = '1.2'; $('.caso-vel select').dispatchEvent(new Event('change'));
+  ok('Narrador: la velocidad elegida se recuerda', localStorage.getItem('ysph-caso-velocidad') === '1.2');
+  botonVoz.click(); await esperar(250);
+  ok('Narrador: la velocidad elegida se aplica al audio (1.2×)', velocidades.at(-1) === 1.2, velocidades.join(','));
+  $('.caso-vel select').value = '1'; $('.caso-vel select').dispatchEvent(new Event('change'));
+  if (voz) {
+    archivoExiste = () => false; pedidos.length = 0;
+    botonVoz.click(); await esperar(900);
+    ok('Narrador: si no hay archivo de audio, usa la voz del navegador y lee el texto (lo que dice EL JEFE y el contenido)', pedidos.length === 3 && /Hola, soy el Jefe/.test(leidas.join(' ')) && /No lo controlas/.test(leidas.join(' ')), leidas.join(' ').slice(0, 80));
+  }
+  window.Audio = AudioReal;
+  if (vozReal) { voz.speak = vozReal.speak; voz.cancel = vozReal.cancel; }
+  siguienteCaso().click(); await esperar(120);
+  ok('Narrativa: la escena 2 muestra los 5 frentes con su enemigo', $$('.caso-frentes li').length === 5);
+  siguienteCaso().click(); await esperar(120);
+  ok('Narrativa: la escena 3 es el caso hipotético, con aviso y 5 momentos del día', /hipotético/.test($('.modal .ctag').textContent) && $$('.caso-momentos li').length === 5 && /no es un pronóstico/.test($('.caso-aviso').textContent));
+  siguienteCaso().click(); await esperar(120);
+  ok('Narrativa: la escena 4 empieza en «Si no se prepara» (consecuencias)', $('.caso-sw.sin').getAttribute('aria-pressed') === 'true' && $$('.caso-momentos li.sin').length === 5);
+  const textoSin = $('.caso-momentos li span').textContent;
+  $('.caso-sw.con').click(); await esperar(80);
+  ok('Narrativa: el interruptor cambia al final en que SÍ se prepara', $$('.caso-momentos li.con').length === 5 && $('.caso-sw.con').getAttribute('aria-pressed') === 'true' && $('.caso-momentos li span').textContent !== textoSin);
+  siguienteCaso().click(); await esperar(120);
+  ok('Narrativa: la escena 5 plantea el reto con un hábito por momento', $$('.caso-habitos li').length === 5);
+  $('.modal').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); await esperar(150);
+  ok('Narrativa: la flecha del teclado pasa a la escena 6 (estado de la familia)', /Escena 06\/06/.test($('.modal .ctag').textContent) && /\d de 5 frentes cubiertos/.test($('.caso-cuenta')?.textContent || ''), $('.caso-cuenta')?.textContent);
+  ok('Narrativa: la última escena ofrece «Aceptar el reto»', /Aceptar el reto/.test(siguienteCaso().textContent));
+  siguienteCaso().click(); await esperar(250);
+  ok('Narrativa: aceptar el reto cierra la ventana y lleva a Retos', !$('.modal') && !$('#v-retos').hidden);
+  if (vozReal) { window.speechSynthesis.speak = vozReal.speak; window.speechSynthesis.cancel = vozReal.cancel; }
+
+  /* ---------- 7c. La narrativa sale primero al pulsar «Entrar al juego» desde la portada ---------- */
+  localStorage.removeItem('ysph-caso-oculto');
+  $('.brand[data-go="home"]').click(); await esperar(250);
+  $('.cta-top [data-go="retos"]').click(); await esperar(900);
+  ok('Al entrar: primero sale la narrativa, traslúcida, sobre el juego', !!$('.modal.modal-caso') && /Escena 01\/06/.test($('.modal .ctag').textContent) && !$('#v-retos').hidden);
+  const fondoCaso = getComputedStyle($('.modal.modal-caso')).backgroundColor;
+  ok('Al entrar: el fondo y el panel son traslúcidos (se ve el juego detrás)', /rgba\(.*,\s*0?\.\d+\)/.test(fondoCaso) && /rgba\(.*,\s*0?\.\d+\)/.test(getComputedStyle($('.modal-card.caso')).backgroundImage.replace(/linear-gradient\(/, 'rgba(') || ''), fondoCaso);
+  ok('Al entrar: lleva el aspecto de visor (esquinas, avatar, indicador «Briefing»)', $$('.caso .esq').length === 4 && !!$('.caso-av img') && /Briefing/.test($('.caso-hud').textContent));
+  const omitir = $('[data-pref="omitir"] input');
+  omitir.click(); await esperar(80);
+  ok('Al entrar: «No mostrar al entrar» se recuerda', localStorage.getItem('ysph-caso-oculto') === '1');
+  $$('.caso-nav button').find((b) => /Cerrar/.test(b.textContent)).click(); await esperar(150);
+  $('.brand[data-go="home"]').click(); await esperar(250);
+  $('.cta-top [data-go="retos"]').click(); await esperar(900);
+  ok('Al entrar: si se pidió omitirla, ya no sale sola', !$('.modal'));
+
+  /* ---------- 7d. Sonido ---------- */
+  const botonSonido = $('#appNav [data-sonido]') || $('[data-sonido]');
+  ok('Sonido: hay un botón para silenciar en el encabezado del juego', !!botonSonido && botonSonido.getAttribute('aria-pressed') === 'true');
+  botonSonido.click(); await esperar(80);
+  ok('Sonido: al silenciar se recuerda (ysph-sonido = 0) y el botón lo indica', localStorage.getItem('ysph-sonido') === '0' && botonSonido.getAttribute('aria-pressed') === 'false' && botonSonido.classList.contains('off'));
+  botonSonido.click(); await esperar(80);
+  ok('Sonido: al activar de nuevo vuelve a estar activo', localStorage.getItem('ysph-sonido') === '1' && botonSonido.getAttribute('aria-pressed') === 'true');
+  ok('Sonido: el navegador tiene Web Audio (los efectos se sintetizan, sin archivos)', !!(window.AudioContext || window.webkitAudioContext));
 
   /* ---------- 8. Chat de EL JEFE ---------- */
   const personaje = $('.jefe-btn');

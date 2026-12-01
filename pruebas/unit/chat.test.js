@@ -41,8 +41,8 @@ test('Pregunta desconocida: sugiere qué preguntar', () => {
 
 test('«Siguiente reto» apunta al nivel con menos jugadas y cuenta los hábitos que faltan', () => {
   const s = estadoNuevo();
-  assert.match(responderLocal('¿Cuál es mi siguiente reto?', s), /nivel 1 \(Agua\).*te faltan 6 hábitos para completar la jugada 1/);
-  for (const id of ['a1', 'a2', 'a3', 'a4', 'a6', 'a5']) registrarMarca(s, NIVELES[0], id, true, '2026-10-07');
+  assert.match(responderLocal('¿Cuál es mi siguiente reto?', s), /nivel 1 \(Agua\).*te faltan 3 hábitos buenos para ganar la jugada 1/);
+  for (const id of ['a1', 'a2', 'a3']) registrarMarca(s, NIVELES[0], id, true, '2026-10-07');
   assert.match(responderLocal('siguiente', s), /nivel 2 \(Energía\)/, 'Agua ya tiene una jugada: toca otro nivel');
 });
 
@@ -56,13 +56,13 @@ test('«¿Estoy listo para el fuego?» informa los pasos de preparación', () =>
 });
 
 test('«¿Cómo voy?» resume XP, insignia, racha y jugadas', () => {
-  assert.match(responderLocal('¿Cómo voy?', estadoNuevo()), /Llevas 0 XP, insignia Aspirante.*0 jugadas/);
+  assert.match(responderLocal('¿Cómo voy?', estadoNuevo()), /Llevas 0 XP, insignia Aspirante.*0 jugadas ganadas/);
 });
 
 test('«¿Qué insignia tengo?» dice la actual y cuánto falta para la siguiente', () => {
   const s = estadoNuevo();
-  assert.match(responderLocal('¿Qué insignia tengo?', s), /Aspirante.*Para «Semilla» te faltan 60 XP, unos 6 hábitos/);
-  for (const id of ['a1', 'a2', 'a3', 'a4', 'a6', 'a5']) registrarMarca(s, NIVELES[0], id, true, '2026-10-07');
+  assert.match(responderLocal('¿Qué insignia tengo?', s), /Aspirante.*Para «Semilla» te faltan 60 XP, unos 3 hábitos/);
+  for (const id of ['a1', 'a2', 'a3']) registrarMarca(s, NIVELES[0], id, true, '2026-10-07');
   assert.match(responderLocal('mi insignia', s), /Tu insignia es Semilla.*Para «Explorador» te faltan 120 XP/);
   s.days['2026-10-01'] = Array.from({ length: 140 }, (_, i) => `x${i}`);
   assert.match(responderLocal('mi rango', s), /Leyenda.*la más alta/);
@@ -72,10 +72,23 @@ test('contextoParaIA: solo números (sin nickname ni texto) y un registro por ni
   const s = estadoNuevo();
   registrarMarca(s, NIVELES[0], 'a1', true, '2026-10-07');
   const ctx = contextoParaIA(s);
-  assert.equal(ctx.xp, 10);
+  assert.equal(ctx.xp, 20);
   assert.equal(ctx.insignia, 0);
   assert.equal(ctx.niveles.length, NIVELES.length);
-  assert.deepEqual(ctx.niveles[0], { j: 1, h: 1, c: 0 });
+  assert.deepEqual(ctx.niveles[0], { j: 1, h: 1, m: 0, c: 0, l: 0 });
   const soloNumeros = (v) => (typeof v === 'number') || (Array.isArray(v) ? v.every(soloNumeros) : typeof v === 'object' && Object.values(v).every(soloNumeros));
   assert.ok(soloNumeros(ctx), 'el contexto no debe llevar texto');
+});
+
+test('«¿Qué pasa si marco un descuido?» explica la carrera entre el enemigo y el salvador', () => {
+  const r = responderLocal('¿Qué pasa si marco un mal hábito?', estadoNuevo());
+  assert.match(r, /3 hábitos buenos y 3 descuidos/);
+  assert.match(r, /cae y repites la jugada.*sin perder XP/);
+});
+
+test('El contexto para la IA cuenta los descuidos y las derrotas de cada nivel', () => {
+  const s = estadoNuevo();
+  registrarMarca(s, NIVELES[0], 'ma1', true, '2026-10-07');
+  registrarMarca(s, NIVELES[0], 'ma2', true, '2026-10-07');
+  assert.deepEqual(contextoParaIA(s).niveles[0], { j: 1, h: 0, m: 2, c: 0, l: 0 });
 });

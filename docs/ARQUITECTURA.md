@@ -28,8 +28,8 @@ Las dependencias van **solo hacia abajo**; una capa nunca importa de una que est
 
 | Capa | Archivos | Responsabilidad |
 |---|---|---|
-| `config.js` | 1 | Todo número que afecte a las reglas (6 hábitos por jugada, XP, tiempos de la presentación, claves de almacenamiento…). |
-| `datos/` | `niveles`, `habitos`, `insignias`, `agentes`, `mochila`, `ilustraciones`, `sprites` | **Contenido**: textos, hábitos, escalera de insignias, personajes. Cambiarlo no toca la lógica. |
+| `config.js` | 1 | Todo número que afecte a las reglas (3 buenos + 3 descuidos por jugada, XP, tiempos de la presentación, claves de almacenamiento…). |
+| `datos/` | `niveles`, `habitos`, `habitos-malos`, `insignias`, `caso`, `sonidos`, `agentes`, `mochila`, `ilustraciones`, `sprites` | **Contenido**: textos, hábitos, escalera de insignias, personajes. Cambiarlo no toca la lógica. |
 | `util/` | `fecha`, `texto`, `dom` | Funciones pequeñas y genéricas. `fecha` y `texto` no usan DOM. |
 | `dominio/` | `progreso`, `familia`, `ranking`, `chat` | Las reglas del juego. Reciben el estado de **un** jugador como parámetro. |
 | `estado/` | `almacen` | Lee y escribe `localStorage`; sabe quién es el jugador activo y migra datos antiguos. |
@@ -42,9 +42,12 @@ Las dependencias van **solo hacia abajo**; una capa nunca importa de una que est
 |---|---|
 | `render.js` | `renderTodo()`: repinta cada sección desde el estado. |
 | `navegacion.js` | Portada ↔ juego, secciones, menú hamburguesa. |
-| `retos.js` | Tarjetas de nivel: arena, vida del enemigo, lista de 6 hábitos. **Aquí se marca un hábito.** |
+| `retos.js` | Tarjetas de nivel: arena, dos barras de vida (enemigo y salvador), lista de 3 hábitos buenos y de 3 descuidos. **Aquí se marca un hábito.** |
 | `combate.js`, `particulas.js` | Animación de la señal que lanza el salvador; partículas de la portada. |
-| `ventanas.js` | Ventana «¡Jugada N completada!»: tu insignia, lo que falta para la siguiente y los 6 hábitos nuevos. |
+| `ventanas.js` | Ventanas de resultado: «¡Jugada N completada!» (tu insignia, lo que falta para la siguiente y los hábitos nuevos) y «¡Tu salvador cayó!» (cómo corregir cada descuido). |
+| `caso.js` | Narrativa «¿Tu familia está lista?»: panel traslúcido de 6 escenas narrado por EL JEFE; se abre solo al entrar al juego desde la portada (gancho `alEntrarAlJuego` de `navegacion.js`; preferencia `ysph-caso-oculto`) (caso hipotético, dos finales y frentes cubiertos de la familia). El contenido está en `datos/caso.js`. |
+| `sonido.js` | Efectos de sonido de las animaciones, sintetizados con Web Audio a partir del catálogo `datos/sonidos.js`; botón de silencio (`data-sonido`). Los mismos sonidos salen como archivos etiquetados en `assets/audio/` con `npm run audio`. |
+| `narrador.js` | Narra la voz de EL JEFE: reproduce el audio de la escena (`assets/audio/narrador/<id>.mp3\|ogg\|wav`) y, si no existe, lee el texto con la voz del navegador (`speechSynthesis`); lo usa la narrativa. La elección de voz y el ajuste del texto están en `util/voz.js` (puro, con pruebas). |
 | `insignias.js` | Dibuja el escudo de una insignia (SVG) en tres tamaños; lo usan la ventana, los niveles, la cabecera y el ranking. |
 | `mochila.js`, `ranking.js`, `familia.js`, `tarjetas.js`, `kpis.js` | Una sección cada uno. `ranking.js` incluye la escalera de insignias. |
 | `identidad.js` | Ventana del nickname y cambio de jugador. |
@@ -59,7 +62,7 @@ Las dependencias van **solo hacia abajo**; una capa nunca importa de una que est
 clic en la casilla (ui/retos.js → alMarcar)
   └─ registrarMarca(estado, nivel, id, marcado)       dominio/progreso.js  ← la regla central
   │     ├─ actualiza days[hoy] y rd[nivel].done
-  │     ├─ si completa los 6 → { completa: true, jugada: { insignia, nueva, siguientes, … } }
+  │     ├─ si completa los 6 → { resultado: 'victoria', victoria: { insignia, nueva, siguientes, … } }  (o 'derrota')
   │     └─ si el XP sube de insignia → insigniaNueva (también sin cerrar una jugada)
   └─ programar(jugada) y arma la jugada siguiente      ui/ventanas.js, ui/retos.js
   └─ guardar()                                         estado/almacen.js
@@ -73,8 +76,10 @@ clic en la casilla (ui/retos.js → alMarcar)
 ### Vocabulario
 
 - **Nivel:** uno de los cinco temas.
-- **Insignia:** peldaño de la escalera (`datos/insignias.js`). Se gana con la XP: 10 por hábito, 60 por jugada completa. Como la XP no se pierde al repetir hábitos, la repetición sube de insignia.
-- **Jugada:** los 6 hábitos de un nivel que se muestran a la vez. **Ronda:** número de la jugada en curso (1, 2, 3…). El banco tiene 18 hábitos = 3 jugadas; la ronda 4 vuelve a ser la 1 (*repaso*).
+- **Jugada:** 3 hábitos buenos + 3 descuidos de un nivel; es una **carrera entre dos barras de vida de 3** (enemigo y salvador). Gana quien llegue antes a 3: victoria (siguiente jugada) o derrota (se repite la misma, sin perder XP).
+- **Descuido:** hábito negativo (`datos/habitos-malos.js`); marcarlo es *reconocer que se hizo hoy*. Su id empieza por `m` (`ma1`, `me7`…). Da 2 XP por honestidad (hasta 3 al día) y no cuenta para la racha.
+- **Insignia:** peldaño de la escalera (`datos/insignias.js`). Se gana con la XP: 20 por hábito bueno, 60 por jugada ganada. Como la XP no se pierde al repetir hábitos, la repetición sube de insignia.
+- **Ronda:** número de la jugada en curso (1, 2, 3…). Cada banco tiene 18 hábitos = 6 jugadas de 3; la ronda 7 vuelve a ser la 1 (*repaso*). Una derrota no cambia la ronda.
 
 ## Qué se guarda
 
@@ -89,7 +94,7 @@ clic en la casilla (ui/retos.js → alMarcar)
       "days": { "2026-10-07": ["a1", "a2"] },   // hábitos marcados por día (AAAA-MM-DD, hora local)
       "kit":  ["k1"],                            // ítems de la mochila guardados
       "fam":  3,                                 // personas en casa
-      "rd":   { "agua": { "r": 2, "c": 1, "done": ["a7"] } },  // jugada por nivel: ronda, completadas, marcados
+      "rd":   { "agua": { "r": 2, "c": 1, "l": 0, "done": ["a4"], "mal": ["ma5"] } },  // jugada por nivel: ronda, ganadas, derrotas, buenos y descuidos marcados
       "nudge": { "from": "Papa", "at": 1760000000000 },        // ánimo pendiente
       "joined": 1760000000000
     }

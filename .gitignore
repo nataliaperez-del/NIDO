@@ -2,8 +2,10 @@ node_modules/
 .env
 servidor-jefe/simulador/ultima-peticion.json
 
-# Copias y paquetes generados (no son código fuente)
-/y-si-pasa-hoy-proyecto/
-/y-si-pasa-hoy-proyecto.zip
-/Personajes-*/
 .claude/
+
+
+# Entregables generados (no son código fuente; se reconstruyen con npm run html)
+/Entrega final/
+/nido.html
+src/assets/audio/*.zip

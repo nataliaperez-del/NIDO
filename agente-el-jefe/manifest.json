@@ -1,5 +1,5 @@
 {
-  "version": "1.0.8",
+  "version": "1.0.14",
   "id": "a9d0bed2-ac53-4a5a-bd8b-284acbf6549a",
   "developer": {
     "name": "Natalia Elizabeth Pérez Cabrera",
@@ -12,8 +12,8 @@
     "full": "EL JEFE"
   },
   "description": {
-    "short": "Ayuda de ¿Y si pasa hoy?, juego serio de ARCADE",
-    "full": "Asistente de ayuda de «¿Y si pasa hoy?», juego serio de ARCADE para familias de la Zona Occidente y Dosquebradas. Orienta sobre cómo usar el juego (acceso, retos, insignias, mochila, familia, ranking, instalación) y prioriza siempre la seguridad: ante una emergencia real, suspende el juego y indica llamar al 123."
+    "short": "Ayuda de NIDO, juego serio de ARCADE",
+    "full": "Asistente de ayuda de «NIDO», juego serio de ARCADE para familias de la Zona Occidente y Dosquebradas. Orienta sobre cómo usar el juego (acceso, retos, insignias, mochila, familia, ranking, instalación) y prioriza siempre la seguridad: ante una emergencia real, suspende el juego y indica llamar al 123."
   },
   "icons": {
     "outline": "outline.png",

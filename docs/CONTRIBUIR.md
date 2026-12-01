@@ -21,7 +21,7 @@ npm test               # debe quedar todo en verde antes de cualquier cambio
 
 ## Agregar o cambiar un hábito
 
-1. Edita `src/js/datos/habitos.js`. Cada nivel debe seguir teniendo **18** hábitos (3 jugadas de 6), con ids únicos (`a1`, `e7`…).
+1. Edita `src/js/datos/habitos.js` (hábitos buenos) **y** `src/js/datos/habitos-malos.js` (su descuido opuesto, en la misma posición). Cada nivel debe seguir teniendo **18 + 18** (6 jugadas de 3), con los dos bancos del mismo tamaño. Los ids de los descuidos se generan por posición (`ma1`…): no reordenes ni borres.
 2. `npm test` (la prueba de datos verifica 18 por nivel e ids únicos).
 
 ## Agregar un nivel
@@ -33,6 +33,17 @@ Un sexto nivel toca varios sitios; hazlo en este orden:
 4. `ui/combate.js`: la señal que lanza el salvador.
 5. Textos que cuentan niveles: grep de «5 niveles» y «cinco» en `index.html`, `docs/` y `agente-el-jefe/instrucciones.md`; y `servidor-jefe/lib/validacion.js` (lista `NIVELES`).
 6. `npm test`, `npm run agente`, y recorre el juego en el navegador.
+
+## Cambiar la voz de EL JEFE (narración)
+
+Los textos están en `src/js/datos/caso.js`. Después de cambiarlos ejecuta, en este orden:
+
+1. Actualiza `docs/GUION_NARRADOR.md` con el texto nuevo de cada audio.
+2. Graba de nuevo las escenas afectadas y guárdalas en `src/assets/audio/narrador/` **con el mismo nombre** (`narrador-03-caso.ogg`). El juego prefiere `.mp3`, luego `.ogg`, luego `.wav`; no hay que tocar código. Las pruebas (`narracion.test.js`) vigilan que cada escena tenga su audio, que sea un Ogg válido y de una duración acorde con su texto, y que el guion lo describa.
+
+## Cambiar o agregar un sonido
+
+Todos los sonidos están descritos en `src/js/datos/sonidos.js` (parte del juego, cuándo suena y sus capas de tonos y ruido). Para cambiar uno, edita sus capas; para agregar uno, añade una entrada nueva (con el siguiente número de archivo) y pide `sonar('su-id')` donde corresponda. Después ejecuta **`npm run audio`**: regenera los archivos de `src/assets/audio/` (WAV, uno por sonido), `LEEME.md` y `catalogo.json`. `sonido.test.js` comprueba que todo sonido pedido exista, que todo sonido del catálogo se use y que cada archivo sea válido.
 
 ## Cambiar la escalera de insignias
 

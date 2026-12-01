@@ -162,6 +162,22 @@ test('Archivos: sirve index.html, tipos correctos y 404; las cabeceras de seguri
   });
 });
 
+test('Archivos: anuncia el tamaño y admite rangos (el audio lo necesita para conocer su duración y adelantarse)', async () => {
+  await conServidor({ cliente: clienteFalso() }, async (base, dirWeb) => {
+    fs.writeFileSync(path.join(dirWeb, 'voz.ogg'), Buffer.from('0123456789'));
+    const completo = await fetch(`${base}/voz.ogg`);
+    assert.equal(completo.status, 200);
+    assert.equal(completo.headers.get('accept-ranges'), 'bytes');
+    assert.equal(completo.headers.get('content-length'), '10');
+    const parcial = await fetch(`${base}/voz.ogg`, { headers: { Range: 'bytes=2-5' } });
+    assert.equal(parcial.status, 206);
+    assert.equal(parcial.headers.get('content-range'), 'bytes 2-5/10');
+    assert.equal(await parcial.text(), '2345');
+    const fuera = await fetch(`${base}/voz.ogg`, { headers: { Range: 'bytes=20-30' } });
+    assert.equal(fuera.status, 416);
+  });
+});
+
 test('Archivos: no permite salir de la carpeta del juego (../ y rutas codificadas)', async () => {
   await conServidor({ cliente: clienteFalso() }, async (base) => {
     // `fetch` normaliza «../»; por eso se usa una petición cruda para enviar la ruta tal cual.
