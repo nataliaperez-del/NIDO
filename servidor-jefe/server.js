@@ -1,8 +1,8 @@
 /**
  * Punto de entrada del servidor de EL JEFE.
  *
- * La página nunca ve la clave de la API: llama a este servidor y este llama a Claude. La clave se toma de la
- * variable de entorno `ANTHROPIC_API_KEY`, que lee el SDK por su cuenta; aquí nunca se lee ni se muestra.
+ * La página nunca ve la clave de la API: llama a este servidor y este llama a Gemini (Google AI Studio). La
+ * clave se toma de la variable de entorno `GEMINI_API_KEY` (o `GOOGLE_API_KEY`); aquí nunca se lee su valor.
  *
  * Uso:  node server.js [--dev]      (`--dev` publica también las pruebas del navegador en /__pruebas/)
  * Piezas: ver `lib/` (config, límite de uso, validación, chat, archivos, ensamblado).
@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import Anthropic from '@anthropic-ai/sdk';
+import { GoogleGenAI } from '@google/genai';
 import { crearServidor } from './lib/app.js';
 import { hayClave, leerConfig } from './lib/config.js';
 
@@ -22,7 +22,7 @@ let cliente = null;
 const servidor = crearServidor({
   config,
   prompt,
-  cliente: () => (cliente ??= new Anthropic(config.urlApi ? { baseURL: config.urlApi } : undefined)),
+  cliente: () => (cliente ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY })),
   hayClave: () => hayClave(),
 });
 

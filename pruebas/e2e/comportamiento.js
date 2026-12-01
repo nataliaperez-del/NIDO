@@ -8,10 +8,9 @@
  *   const m = await import('/__pruebas/e2e/comportamiento.js');
  *   console.table(await m.ejecutar());                                  // chat en modo local
  *
- * Para probar también el chat con IA (streaming) hay que levantar el simulador de la API y un servidor con «clave»:
- *   npm run dev:simulador            (terminal 1: simula la API de Anthropic en :8199)
- *   npm run dev:web:ia               (terminal 2: servidor en :3100 que usa el simulador)
- * y abrir http://localhost:3100 y ejecutar `m.ejecutar({ conIA: true })`.
+ * Para probar también el chat con IA (streaming) hay que levantar el servidor con una clave de Gemini real:
+ *   GEMINI_API_KEY=tu-clave npm run dev:web
+ * y abrir http://localhost:3000 y ejecutar `m.ejecutar({ conIA: true })`.
  *
  * @module pruebas/e2e/comportamiento
  */
