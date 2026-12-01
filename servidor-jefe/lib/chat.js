@@ -79,13 +79,20 @@ export async function ejecutarChat({ config, prompt, cliente, mensajes, contexto
     const modelo = modelos[i];
     const inicio = Date.now();
     let huboTexto = false;
+    // Cada modelo tiene su propio corte: si no responde a tiempo se abandona y se pasa al siguiente.
+    const control = new AbortController();
+    const cortarTodo = () => control.abort();
+    señal?.addEventListener('abort', cortarTodo, { once: true });
+    let venció = false;
+    const reloj = setTimeout(() => { venció = true; control.abort(); }, config.esperaMs ?? 12000);
     try {
       const peticion = armarPeticion(config, prompt, mensajes, contexto, modelo);
-      const flujo = await cliente().models.generateContentStream({ ...peticion, config: { ...peticion.config, abortSignal: señal } });
+      const flujo = await cliente().models.generateContentStream({ ...peticion, config: { ...peticion.config, abortSignal: control.signal } });
 
       let motivoParada;
       let uso;
       for await (const trozo of flujo) {
+        clearTimeout(reloj);
         if (typeof trozo.text === 'string' && trozo.text) { huboTexto = true; enviar({ t: 'delta', x: trozo.text }); }
         const candidato = trozo.candidates?.[0];
         if (candidato?.finishReason) motivoParada = candidato.finishReason;
@@ -97,13 +104,16 @@ export async function ejecutarChat({ config, prompt, cliente, mensajes, contexto
       return;
     } catch (e) {
       if (señal?.aborted) return; // la página cerró el chat: no es un fallo
-      const motivo = motivoDeError(e);
+      const motivo = venció ? 'servicio' : motivoDeError(e);
       registro.error(`[jefe] error (${motivo}) con ${modelo}: ${e?.status ?? ''} ${e?.message ?? e}`.slice(0, 300));
       // Si el modelo no existe, está saturado o sin cuota, y aún no se mostró nada, se prueba el siguiente.
       const hayRespaldo = i < modelos.length - 1 && !huboTexto && (motivo === 'servicio' || motivo === 'limite_ia');
       if (hayRespaldo) continue;
       enviar({ t: 'error', m: motivo });
       return;
+    } finally {
+      clearTimeout(reloj);
+      señal?.removeEventListener('abort', cortarTodo);
     }
   }
 }

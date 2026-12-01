@@ -9,6 +9,7 @@ import path from 'node:path';
  * @typedef {Object} Config
  * @property {number}  puerto
  * @property {string}  modelo         Modelo principal de Gemini (Google AI Studio).
+ * @property {number}  esperaMs       Cuánto se espera la primera respuesta de un modelo antes de pasar al siguiente (ms).
  * @property {string[]} modelos        El principal y, después, los de respaldo: si uno está saturado, retirado o sin cuota se prueba el siguiente.
  * @property {number}  maxTokens      Tope de la respuesta.
  * @property {string}  dirWeb         Carpeta del juego que se sirve.
@@ -39,6 +40,7 @@ export function leerConfig(env = process.env, argv = process.argv, carpeta = pro
     puerto: numero(env.PORT, 3000),
     modelo: modelos[0],
     modelos,
+    esperaMs: numero(env.JEFE_ESPERA_MS, 12000),
     maxTokens: numero(env.JEFE_MAX_TOKENS, 1500),
     dirWeb: path.resolve(carpeta, env.JEFE_WEB || '../src'),
     origenCors: env.JEFE_ORIGEN || '',

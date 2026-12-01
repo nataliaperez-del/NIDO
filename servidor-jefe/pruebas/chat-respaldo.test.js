@@ -65,3 +65,46 @@ test('Una clave inválida (401/403) no prueba otros modelos', async () => {
   assert.deepEqual(usados, ['a']);
   assert.deepEqual(eventos, [{ t: 'error', m: 'clave' }]);
 });
+
+test('Un modelo que no responde a tiempo se abandona y se usa el siguiente (no se espera hasta que el hosting corte)', async () => {
+  const usados = [];
+  const eventos = [];
+  const cliente = () => ({
+    models: {
+      generateContentStream({ model, config }) {
+        usados.push(model);
+        if (model === 'a') {
+          return new Promise((_, rechazar) => {
+            config.abortSignal.addEventListener('abort', () => rechazar(Object.assign(new Error('abortado'), { name: 'AbortError' })), { once: true });
+          });
+        }
+        return Promise.resolve((async function* () { yield { text: 'ok', candidates: [{ finishReason: 'STOP' }] }; })());
+      },
+    },
+  });
+  const config = { ...leerConfig({ JEFE_MODELO: 'a,b' }, [], '.'), esperaMs: 30 };
+  const inicio = Date.now();
+  await ejecutarChat({ config, prompt: 'P', cliente, mensajes, contexto: null, enviar: (e) => eventos.push(e), registro: silencio });
+  assert.deepEqual(usados, ['a', 'b']);
+  assert.equal(eventos.at(-1).t, 'fin');
+  assert.ok(Date.now() - inicio < 2000, 'no esperó de más');
+});
+
+test('Si la página cierra el chat a mitad, no se prueba otro modelo ni se envía error', async () => {
+  const eventos = [];
+  const usados = [];
+  const control = new AbortController();
+  const cliente = () => ({
+    models: {
+      generateContentStream({ model }) {
+        usados.push(model);
+        control.abort();
+        throw Object.assign(new Error('abortado'), { name: 'AbortError' });
+      },
+    },
+  });
+  const config = leerConfig({ JEFE_MODELO: 'a,b' }, [], '.');
+  await ejecutarChat({ config, prompt: 'P', cliente, mensajes, contexto: null, enviar: (e) => eventos.push(e), registro: silencio, señal: control.signal });
+  assert.deepEqual(usados, ['a']);
+  assert.deepEqual(eventos, []);
+});
